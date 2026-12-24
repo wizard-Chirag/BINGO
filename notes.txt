@@ -1,4 +1,43 @@
+game logic:
 
+bingo(a):
+1. Start by accepting the selected number a and initializing the required variables.
 
+2. Check whether the game is active and validate the selected number (1–25). Reject invalid inputs.
+
+3. Check whether the number is already present in overall_marked. If yes, reject the selection.
+
+4. Search for the selected number in both player's arenas and store their respective coordinates/indexes tuple 'pos'.
+
+5. Verify that the number exists in both arenas and that both corresponding positions in the marking matrices are unmarked.
+   Otherwise, return False.
+
+6. Mark the corresponding positions as True in both players' marking matrices.
+
+7. Append the selected number to overall_marked and increment number_count.
+
+8. Return True to indicate successful marking and Stop.
+
+Game():
+1. Start the game by initializing player roles and setting Game_on = True.
+
+2. Repeat the game until Game_on becomes False.
+
+3. Identify the current player and accept their selected number.
+
+4. Pass the selected number to the bingo() function for validation and marking.
+
+5. If the selection is invalid, display an error and allow the same player to try again.
+
+6. If marking is successful, call both players' winning-check functions.
+
+7. Check the results:
+- If both players win, declare a draw.
+- If only one player wins, declare that player the winner.
+8. If all 25 numbers are marked and neither player wins, declare a draw.
+
+9. If the game is still active, swap the player and watcher roles and continue the game.
+
+10. Stop when a winner or draw is declared.
 
 
