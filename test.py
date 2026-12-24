@@ -1,5 +1,4 @@
-import time
-
+# _______WORKING______
 player1_arena = [
     [7,8,11,12,15],
     [18,10,20,14,23],
@@ -72,9 +71,11 @@ overall_marked = []
 number_count=0
 count1=0
 count2=0
-# Game_on = False
 
-# ACCEPTS NUMBER, MARKS IT IN BOTH ARENAS AND RETURNS THE MARKING STATUS
+# FUNCTIONS OF THE GAME
+
+# 1.BINGO => THE NUMBER MARKER
+# ACCEPTS NUMBER, MARKS IT IN BOTH ARENAS AND RETURNS THE MARKING STATUS 
 def bingo (a):
     global number_count
     global Game_on
@@ -120,7 +121,83 @@ def bingo (a):
         number_count+=1
         return True
 
-            
+
+# ACCEPTS NUMBER, MARKS IT IN BOTH ARENAS AND RETURNS THE MARKING STATUS 
+# THE UPGRADED VERSION
+# 2.BINGO1
+def bingo1 (a):
+    global number_count
+    global Game_on
+
+    list1 = False
+    list2 = False
+
+    pos1 = None
+    pos2 = None
+
+    if(Game_on == False):
+        print('game is off')
+        return False
+
+    else:
+        if(a in overall_marked):
+           print('Number already marked')
+           return False
+
+        if(a not in range(1,26)):
+            print('Invalid number. Select a valid number from 1 to 25')  
+            return False 
+
+        # Player 1 Arena
+        for row,number_list in enumerate(player1_arena):
+            for col,number in enumerate(number_list):
+                if number == a:
+                    pos1 = (row,col)
+                    list1 = True
+                    break
+            if list1:
+                break
+
+        # Player 2 Arena
+        for row,number_list in enumerate(player2_arena):
+            for col,number in enumerate(number_list):
+                if number == a:
+                    pos2 = (row,col)
+                    list2 = True
+                    break
+            if list2:
+                break
+
+        if list1 and list2:
+
+           row, col = pos1
+           row2, col2 = pos2
+
+        # Check consistency before updating
+           if player1_marked[row][col] == False and player2_marked[row2][col2] == False:
+
+            player1_marked[row][col] = True
+            player2_marked[row2][col2] = True
+
+            overall_marked.append(a)
+            number_count += 1
+
+            print('Position in arena 1:', pos1)
+            print('Position in arena 2:', pos2)
+
+            return True
+
+           else:
+            print('Internal server error : Matrix working innefficient')
+            return False
+
+        else:
+            print('Number not found for either matrixes')
+            return False
+
+
+# THE WINNING CHECK FUNCTIONS
+# 1.CHECKWIN_1 => THE FUNCTION TO CHECK WHEATHER THE WINNING PATTERNS OF PLAYER WITH ARENA_1 ARE COMPLETED
 def checkWin_player1():
     global count1
     n=0
@@ -128,7 +205,7 @@ def checkWin_player1():
 
     for pattern in player1_wpatterns[:]:
         n+=1
-        print('n:',n)
+        # print('n:',n)
         completed = True
         # print('assessing pattern:',pattern)
 
@@ -145,20 +222,22 @@ def checkWin_player1():
             player1_wpatterns.remove(pattern)
             count1+=1
             
-    print('CheckWin1 Ends...') 
+    print('CheckWin1 Ends...\n') 
     if count1 >= 5:
             return True
     return False
 
 
+# 2.CHECKWIN_2 => THE FUNCTION TO CHECK WHEATHER THE WINNING PATTERNS OF PLAYER WITH ARENA_2 ARE COMPLETED
 def checkWin_player2():
     global count2
     n=0
-    print('CheckWin2 starts\n')
+    print('CheckWin2 starts')
 
+    # ITERATION DONE ON THE COPY OF THE LIST PREVENTING INDEX CONFUSION DURING LIST ALTERATION
     for pattern in player2_wpatterns[:]:
         n+=1
-        print('n:',n)
+        # print('n:',n)
         completed = True
         # print('assessing pattern:',pattern)
 
@@ -175,14 +254,15 @@ def checkWin_player2():
             player2_wpatterns.remove(pattern)
             count2+=1
             
-    print('CheckWin2 Ends...') 
+    print('CheckWin2 Ends...\n') 
     if count2 >= 5:
         return True
     return False
 
 
 
-
+# GAME => HEART OF THE SYSTEM
+# SETS THE GAME LOGIC AND DECIDE THE WINNER AND DRAW LOGIC
 def Game():
     global Game_on
 
@@ -204,7 +284,13 @@ def Game():
 
             # take input from users
             user='user1' if player1 == 'player' else 'user2'
-            a = int(input(f"Enter choice player {user}:"))
+
+            try:
+              a = int(input(f"Enter choice player {user}: "))
+            except ValueError:
+              print('Invalid input. Enter an integer.')
+              continue
+
             print('Selected number is:',a)
 
             # mark the number on both sides and take the marking status
@@ -235,7 +321,8 @@ def Game():
 
 
 
-Game()    
+Game()
+
 
 
 # bingo(7)
