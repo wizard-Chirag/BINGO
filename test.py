@@ -51,7 +51,7 @@ player1_wpatterns = [
 ]
 
 player2_wpatterns = [
-    # ROW PATTERNS (5)
+    # ROW PATTERNS (5)  
         [(0,0),(0,1),(0,2),(0,3),(0,4)],
         [(1,0),(1,1),(1,2),(1,3),(1,4)],
         [(2,0),(2,1),(2,2),(2,3),(2,4)],
@@ -70,51 +70,59 @@ player2_wpatterns = [
 
 overall_marked = []
 number_count=0
-count=0
-Game_on = False
+count1=0
+count2=0
+# Game_on = False
 
+# ACCEPTS NUMBER, MARKS IT IN BOTH ARENAS AND RETURNS THE MARKING STATUS
 def bingo (a):
     global number_count
     global Game_on
-    print('welcome to BINGO!\n')
 
     list1 = False
     list2 = False
     if Game_on == False:
         print('Game is off')
-        return
+        return False
 
     else:
+        if(a in overall_marked):
+                    print('Number already marked')
+                    return False
+        
         if a in range (1 , 26) and (a not in overall_marked):
+            # Player 1 Arena
             for row,number_list in enumerate(player1_arena):
-                
                 for col,number in enumerate(number_list):
                     if number == a :
                         if player1_marked[row][col] == False:
                             print('Position of number in arena1 is:',(row,col))
                             player1_marked[row][col]=True
                             list1 = True
-                
+
+            # Player 2 Arena
             for row,number_list in enumerate(player2_arena):
-                
                 for col,number in enumerate(number_list):
                     if number == a :
                         if player2_marked[row][col] == False:
                             print('Position of number in arena2 is:',(row,col))
                             player2_marked[row][col]=True
                             list2 = True
+
+        # invalid number slection
+        elif(a not in range(1,26)):
+            print('Invalid number. Select a valid number from 1 to 25')  
+            return False   
         
-        else:
-            print('Invalid choice select between 1-25')   
-            return            
-                
-        if list1 == True and list2 == True:
-            overall_marked.append(a)
-            number_count+=1
+   # Return marking status   
+    if list1 == True and list2 == True:
+        overall_marked.append(a)
+        number_count+=1
+        return True
 
             
 def checkWin_player1():
-    global count
+    global count1
     n=0
     print('CheckWin1 starts\n')
 
@@ -122,25 +130,29 @@ def checkWin_player1():
         n+=1
         print('n:',n)
         completed = True
-        print('assessing pattern:',pattern)
+        # print('assessing pattern:',pattern)
 
         for row,col in pattern:
-            print(row,col)
+            # print(row,col)
             
             if player1_marked[row][col] == False:
                 completed = False
-                print((row,col),': not yet marked by user pattern not completed')
+                # print((row,col),': not yet marked by user pattern not completed')
                 break 
-        print('completed status:',completed)    
+        # print('completed status:',completed)    
         if completed == True:
-            print('pattern completed and removed:',pattern)
+            # print('pattern completed and removed:',pattern)
             player1_wpatterns.remove(pattern)
-            count+=1
+            count1+=1
             
-    print('CheckWin2 Ends...') 
+    print('CheckWin1 Ends...') 
+    if count1 >= 5:
+            return True
+    return False
+
 
 def checkWin_player2():
-    global count
+    global count2
     n=0
     print('CheckWin2 starts\n')
 
@@ -148,38 +160,35 @@ def checkWin_player2():
         n+=1
         print('n:',n)
         completed = True
-        print('assessing pattern:',pattern)
+        # print('assessing pattern:',pattern)
 
         for row,col in pattern:
-            print(row,col)
+            # print(row,col)
             
             if player2_marked[row][col] == False:
                 completed = False
-                print((row,col),': not yet marked by user pattern not completed')
+                # print((row,col),': not yet marked by user pattern not completed')
                 break 
-        print('completed status:',completed)    
+        # print('completed status:',completed)    
         if completed == True:
-            print('pattern completed and removed:',pattern)
+            # print('pattern completed and removed:',pattern)
             player2_wpatterns.remove(pattern)
-            count+=1
+            count2+=1
             
     print('CheckWin2 Ends...') 
+    if count2 >= 5:
+        return True
+    return False
 
-def run_task():
-    try:
-        while True:
-            print("Working...")
-            time.sleep(1)
-    except KeyboardInterrupt:
-        print("\nInterrupted.")
-    finally:
-        print("Cleaning up resources...")
 
-player_status = ['player','watcher']
-player1,player2 = player_status[0],player_status[1]
+
+
 def Game():
     global Game_on
+
+    player1,player2 = 'player','watcher'
     Game_on=True
+
     while True:
         print('Game is on!')
         if(Game_on == False):
@@ -187,13 +196,42 @@ def Game():
             exit(0)
 
         if(Game_on == True):
-            player1,player2 = player_status[0],player_status[1]
-            a = input("Enter choice player")
-            bingo(a)
-            checkWin_player1()
-            checkWin_player2()
-            
-            # player1,player2 = player2,player1 
+
+            # if all elements are marked then draw it out
+            if(len(overall_marked)== 25):
+                print('All elements marked. Exiting game as Draw')
+                return
+
+            # take input from users
+            user='user1' if player1 == 'player' else 'user2'
+            a = int(input(f"Enter choice player {user}:"))
+            print('Selected number is:',a)
+
+            # mark the number on both sides and take the marking status
+            marker = bingo(a)
+
+            # check for win conditions on both the players and record the statuses
+            if(marker == True):
+                player1_win_status = checkWin_player1()
+                player2_win_status = checkWin_player2()
+                
+                if(player1_win_status == True and player2_win_status == True):
+                    print('Both players have Achived a BINGO')
+                    print('Game ends in draw ')
+                    Game_on = False
+
+                elif(player2_win_status == True):
+                    print('User2 won the game. BINGO!!')
+                    Game_on = False
+
+                elif(player1_win_status == True):
+                    print('User1 won the game. BINGO!!')
+                    Game_on = False
+
+                else:
+                    player1,player2 = player2,player1
+                    Game_on = True
+
 
 
 
