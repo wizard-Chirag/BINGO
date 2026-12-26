@@ -76,10 +76,8 @@ def arena_generator(player):
        print(pool[i*5:(i+1)*5])
        if(player ==1):
            player1_arena.append(pool[i*5:(i+1)*5])
-           return
        if(player ==2):
            player2_arena.append(pool[i*5:(i+1)*5])
-           return
 
 
 # 2.BINGO => THE NUMBER MARKER
@@ -249,9 +247,13 @@ def Game():
 
     player1,player2 = 'player','watcher'
     Game_on=True
+    # Generate the arenas
+    arena_generator(1)
+    arena_generator(2)
 
     while True:
         print('Game is on!')
+
         if(Game_on == False):
             print('Game terminated')
             exit(0)
