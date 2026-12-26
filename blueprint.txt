@@ -1,0 +1,432 @@
+# CLASSIC BINGO GAME
+## Project Blueprint and Development Status Report
+
+### 1. Project Overview
+
+The Classic Bingo Game is a two-player, turn-based game played on two separate 5×5 number grids.
+
+Each player has a different arrangement of the numbers 1–25. Players take turns selecting numbers. Whenever a number is selected, it is automatically marked in both players' grids.
+
+The objective is to complete at least five winning patterns (lines). The game checks both players after every successful selection and determines the winner or a draw.
+
+**Current development approach:** Build and verify the backend game logic first. GUI development will follow once the core logic is stable.
+
+---
+
+### 2. Game Configuration
+
+| Property | Description |
+|---|---|
+| Players | 2 |
+| Grid size | 5×5 |
+| Total numbers | 25 |
+| Number range | 1–25 |
+| Winning patterns | 12 per player |
+| Winning requirement | 5 completed patterns |
+| Game type | Turn-based |
+| Number marking | Automatic for both players |
+
+Each player receives a different arrangement of numbers, but both grids contain the same set of numbers.
+
+### 3. Game Rules
+
+**Rule 1 – Number selection**
+
+- Players alternate selecting a number between 1 and 25.
+- Only integer values within this range are valid.
+- A number can be selected only once during a game.
+
+**Rule 2 – Automatic marking**
+
+- A selected number is searched for in both players' grids.
+- Its corresponding position is marked in both grids.
+- Players cannot independently mark numbers in their own grids.
+
+**Rule 3 – Winning patterns**
+
+Each player has 12 possible winning patterns:
+
+- 5 horizontal rows.
+- 5 vertical columns.
+- 2 diagonals.
+
+A pattern is completed when all five positions belonging to that pattern are marked.
+
+**Rule 4 – Winning condition**
+
+- A player wins after completing at least five patterns.
+- Both players' winning conditions are checked after every successful selection.
+
+**Rule 5 – Simultaneous victory**
+
+If both players reach five completed patterns after the same selection, the result is a draw. Both players are considered to have achieved BINGO.
+
+**Rule 6 – Exhaustion draw**
+
+If all 25 numbers are selected and neither player has won, the game ends in a draw.
+
+**Rule 7 – Turn switching**
+
+- The current player retains their turn if their selection is invalid.
+- The turn switches only after a successful selection, provided the game has not ended.
+
+---
+
+### 4. Data Structures
+
+The following structures form the foundation of the game.
+
+| Data structure | Purpose |
+|---|---|
+| `player1_arena` | Stores Player 1's 5×5 number arrangement. |
+| `player2_arena` | Stores Player 2's 5×5 number arrangement. |
+| `player1_marked` | Tracks marked/unmarked positions in Player 1's grid. |
+| `player2_marked` | Tracks marked/unmarked positions in Player 2's grid. |
+| `player1_wpatterns` | Stores Player 1's remaining winning patterns. |
+| `player2_wpatterns` | Stores Player 2's remaining winning patterns. |
+| `Original_wpatterns` | Stores the original collection of 12 winning patterns. |
+| `overall_marked` | Stores all numbers selected during the game. |
+| `number_count` | Tracks the total number of successfully selected numbers. |
+| `Game_on` | Indicates whether the game is active. |
+
+#### 4.1 Arena representation
+
+Both arenas are represented as two-dimensional lists.
+
+Each arena must contain every integer from 1 to 25 exactly once.
+
+#### 4.2 Marking matrices
+
+The marking matrices have the same dimensions as the arenas.
+
+- `False` – Position is not marked.
+- `True` – Position is marked.
+
+Both matrices are updated whenever a valid number is selected.
+
+#### 4.3 Winning pattern representation
+
+Winning patterns are represented using coordinate pairs.
+
+For example, the first horizontal row is:
+
+`[(0,0), (0,1), (0,2), (0,3), (0,4)]`
+
+Coordinates use zero-based indexing.
+
+Each player's winning-pattern list is independent. This allows completed patterns to be removed for one player without affecting the other player's patterns.
+
+The original collection, `Original_wpatterns`, should remain unchanged and serve as the source for initializing both players' pattern lists.
+
+#### 4.4 Score calculation
+
+Since there are 12 possible patterns, the completed pattern count can be calculated as:
+
+`Score = 12 - len(player_wpatterns)`
+
+This calculation is valid as long as each completed pattern is removed exactly once.
+
+---
+
+### 5. Core Functional Design
+
+The game is divided into three major logical operations.
+
+#### A. Number marking function – `bingo(a)`
+
+**Purpose:** Validate a selected number and update both players' marking matrices.
+
+Main algorithm:
+
+1. Accept the selected number and initialize required variables.
+2. Check whether the game is active and validate the number.
+3. Check whether the number has already been selected.
+4. Search both arenas and store the number's coordinates.
+5. Verify that the number exists in both arenas and both positions are unmarked.
+6. Mark the corresponding positions in both matrices.
+7. Append the number to `overall_marked` and increment `number_count`.
+8. Return `True` for successful marking or `False` for rejection/error.
+
+**Important design principle:** Both marking matrices must be updated together. A partial update must never be allowed.
+
+#### B. Winning-check functions
+
+Two separate functions are designed:
+
+- `checkWin_player1()`
+- `checkWin_player2()`
+
+Each function checks the actual player it represents, regardless of whose turn it currently is.
+
+Expected responsibilities:
+
+1. Iterate through the player's remaining winning patterns.
+2. Examine the five coordinates belonging to each pattern.
+3. Check whether all five corresponding positions are marked.
+4. Remove completed patterns from that player's remaining pattern list.
+5. Count the completed patterns.
+6. Return the player's winning status based on whether the count has reached five.
+
+**Important implementation consideration:** Do not remove elements directly from a list while iterating over that same list. A copy of the list can be iterated over to avoid skipping elements.
+
+#### C. Main game function – `Game()`
+
+**Purpose:** Control the overall game flow.
+
+Main algorithm:
+
+1. Initialize player roles and set `Game_on = True`.
+2. Repeat the game while it remains active.
+3. Identify the current player and accept their number.
+4. Pass the selected number to `bingo()` for validation and marking.
+5. If the selection is invalid, retain the current player's turn.
+6. If marking succeeds, call both winning-check functions.
+7. Declare a draw if both players win, or declare the appropriate winner if only one wins.
+8. If all 25 numbers are marked and neither player wins, declare a draw.
+9. Otherwise, swap player and watcher roles and continue.
+10. Stop when a winner or draw is declared.
+
+---
+
+### 6. Turn Management
+
+The main game function uses two role variables:
+
+- `player1`
+- `player2`
+
+Initially:
+
+`player1, player2 = 'player', 'watcher'`
+
+The variables represent roles rather than permanent player identities.
+
+After every successful nonterminal selection, their values are swapped.
+
+For example:
+
+| Round | User 1 | User 2 | Current player |
+|---|---|---|---|
+| Initial | Player | Watcher | User 1 |
+| After one valid move | Watcher | Player | User 2 |
+| After two valid moves | Player | Watcher | User 1 |
+
+The winning-check functions remain fixed to their actual players. Swapping roles must not change player identities.
+
+---
+
+### 7. Validation Conditions and Edge Cases
+
+The following cases have been discussed as part of the game's validation and error-handling design.
+
+| Condition / edge case | Expected behaviour | Status |
+|---|---|---|
+| Game is inactive | Reject the selection | Designed |
+| Number below 1 | Reject the selection | Designed |
+| Number above 25 | Reject the selection | Designed |
+| Non-integer input | Reject the input safely | Recommended for implementation |
+| Boolean input (`True`/`False`) | Reject as invalid | Recommended for implementation |
+| Number already selected | Reject without changing state | Designed |
+| Number missing from Player 1's arena | Report internal data inconsistency | Designed |
+| Number missing from Player 2's arena | Report internal data inconsistency | Designed |
+| Number already marked in either matrix | Reject as an internal consistency error | Designed |
+| Invalid selection | Do not check winning patterns | Designed |
+| Invalid selection | Do not switch turns | Designed |
+| Valid selection | Update both matrices | Core logic implemented in submitted code |
+| Both players reach five patterns together | Declare draw | Designed |
+| Only Player 1 reaches five | Declare Player 1 winner | Designed |
+| Only Player 2 reaches five | Declare Player 2 winner | Designed |
+| All numbers selected without a winner | Declare draw | Designed |
+| Twenty-fifth selection completes a winning pattern | Check victory before declaring exhaustion draw | Important ordering requirement |
+| Completed pattern is checked again | Prevent recounting by removing it from the remaining list | Designed |
+
+#### Additional consistency requirements
+
+The following relationships should always remain true:
+
+- `len(overall_marked) == number_count`
+- Every value in `overall_marked` must be unique.
+- Every successfully selected number must be marked in both arenas.
+- Both marking matrices must represent the same globally selected numbers, mapped to their respective coordinates.
+- Each player's remaining winning-pattern list must contain only patterns that have not yet been completed.
+- A rejected selection must not modify any game state.
+
+---
+
+### 8. Important Logic Decisions
+
+Several design decisions have been established to avoid ambiguity and bugs.
+
+**A. Fixed player identity**
+
+`checkWin_player1()` always checks Player 1, and `checkWin_player2()` always checks Player 2. They do not depend on the current player/watcher roles.
+
+**B. Independent winning-pattern lists**
+
+The players have separate copies of the winning-pattern collection. Removing a completed pattern for one player must not remove it for the other.
+
+**C. Both players checked after every valid move**
+
+The game cannot check only the player who selected the number. Since the same number is marked in both arenas, either player may complete a winning pattern.
+
+**D. Winner checks before exhaustion draw**
+
+The winning conditions must be evaluated before checking whether all 25 numbers have been selected. Otherwise, a winning pattern completed by the final selection could be incorrectly classified as a draw.
+
+**E. Backend authority**
+
+The backend game logic is responsible for validating selections, updating matrices, checking winners, and deciding the result. A future GUI should display this state rather than independently deciding game outcomes.
+
+---
+
+### 9. Current Implementation Status
+
+The following assessment distinguishes code already submitted from design decisions and recommendations.
+
+| Component | Current status |
+|---|---|
+| Game rules | Defined |
+| Two-player arena concept | Defined |
+| Arena data structures | Defined |
+| Marking matrices | Defined |
+| Winning-pattern representation | Defined |
+| Global selected-number tracking | Defined |
+| `bingo(a)` function | Partially implemented; corrections identified |
+| Main `Game()` function | Basic flow implemented; refinements identified |
+| Turn switching | Basic logic implemented |
+| Player-specific winning functions | Design established; final implementation not yet verified |
+| Simultaneous-win draw | Logic established |
+| Exhaustion draw | Logic established |
+| Input exception handling | Recommended; final implementation not verified |
+| Full game testing | Pending |
+| GUI | Not started |
+| Persistent storage/database | Not planned for the current version |
+
+#### 9.1 `bingo(a)` – Known implementation refinements
+
+The submitted function already contains the main idea of:
+
+- Checking game status.
+- Checking duplicate selections.
+- Searching both arenas.
+- Finding coordinates.
+- Updating both marking matrices.
+- Updating the selected-number list and count.
+- Returning a success status.
+
+The following corrections were identified:
+
+1. Add an inner-loop `break` immediately after finding the number.
+2. Retain the outer-loop `break` to stop searching further rows.
+3. Add a final error branch if the number is not found in both arenas.
+4. Validate the input type as well as its range.
+5. Ensure all error paths return `False`.
+6. Improve the internal error message for inconsistent marking matrices.
+
+A corrected version was suggested, but its final integration into the user's project has not yet been confirmed.
+
+#### 9.2 `Game()` – Known implementation refinements
+
+The submitted main function already includes:
+
+- Player-role initialization.
+- A game loop.
+- Number input.
+- Calling `bingo()`.
+- Calling both winning-check functions after successful marking.
+- Simultaneous-win handling.
+- Individual winner declarations.
+- Turn switching.
+
+The following improvements were identified:
+
+1. Use `while Game_on:` instead of an unconditional loop with repeated status checks.
+2. Handle non-integer input using `try/except ValueError`.
+3. Retain the same player's turn after an invalid selection.
+4. Check winning results before declaring an exhaustion draw.
+5. Set `Game_on = False` after a terminal result.
+6. Avoid using `exit(0)` to end the game function unnecessarily.
+
+These are refinements to the submitted version, not features whose final integration has been verified.
+
+---
+
+### 10. Performance Considerations
+
+There are 12 winning patterns for each player, with five coordinates per pattern.
+
+Therefore, the maximum number of coordinate checks after one valid selection is:
+
+`12 × 5 × 2 = 120`
+
+This is a small amount of work for a normal computer.
+
+The game does not require an advanced algorithm or complex optimization at this stage.
+
+---
+
+### 11. Testing Plan
+
+Before GUI development, the core game should be tested using the following scenarios.
+
+| Test | Expected result |
+|---|---|
+| Select a valid unused number | Both matrices update |
+| Select the same number again | Selection rejected |
+| Select 0 | Invalid selection |
+| Select 26 | Invalid selection |
+| Enter text instead of a number | Input handled safely |
+| Enter a Boolean value directly into `bingo()` | Rejected |
+| Make an invalid selection during User 1's turn | User 1 retains the turn |
+| Complete one pattern | Pattern removed from the relevant player's list |
+| Complete five patterns for one player | That player wins |
+| Complete five patterns for both players simultaneously | Draw |
+| Mark all 25 numbers without a winner | Draw |
+| Complete a winning pattern on the final selection | Winner/draw-by-simultaneous-win logic takes priority over exhaustion draw |
+| Attempt to mark a number while the game is inactive | Selection rejected |
+
+Testing should also verify that rejected selections never modify `overall_marked`, `number_count`, either marking matrix, or the current turn.
+
+---
+
+### 12. Future Development Roadmap
+
+The recommended development sequence is:
+
+**Phase 1 – Complete core game logic**
+- Finalize `bingo(a)`.
+- Implement both winning-check functions.
+- Refine the main `Game()` function.
+- Verify initialization and reset behaviour.
+
+**Phase 2 – Functional testing**
+- Test all validation conditions.
+- Test individual wins.
+- Test simultaneous wins.
+- Test exhaustion draw.
+- Verify state consistency after every move.
+
+**Phase 3 – GUI development**
+- Build the two 5×5 arenas.
+- Display selected and unselected numbers.
+- Visually mark numbers in both arenas.
+- Display the active player's turn.
+- Display the final winner or draw.
+
+**Phase 4 – Integration**
+- Connect GUI interactions to the backend.
+- Ensure backend validation remains authoritative.
+- Prevent multiple simultaneous selections from being processed as separate moves.
+- Ensure the GUI always reflects the latest backend state.
+
+---
+
+### 13. Final Project Assessment
+
+The project has established a clear game model, data structure design, marking mechanism, turn-management approach, and winning/draw rules.
+
+The most important remaining programming task is completing and verifying the two winning-check functions, followed by integrating the refinements into the main game loop.
+
+The backend should be considered **under development rather than fully completed** until all three core functions work together and the testing scenarios pass.
+
+The current design intentionally avoids unnecessary complexity. The priority is to produce a reliable, understandable game engine before introducing graphical elements.

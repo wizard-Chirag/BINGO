@@ -1,19 +1,6 @@
 # _______WORKING______
-player1_arena = [
-    [7,8,11,12,15],
-    [18,10,20,14,23],
-    [1,2,3,4,5],
-    [9,6,22,13,16],
-    [17,19,21,24,25]
-]
 
-player2_arena = [
-    [1,19,10,25,9],
-    [18,2,12,8,24],
-    [14,17,3,16,15],
-    [20,7,13,4,23],
-    [6,21,11,22,5]
-]
+import random
 
 player1_marked = [
     [False,False,False,False,False],
@@ -44,7 +31,7 @@ player1_wpatterns = [
         [(0,2),(1,2),(2,2),(3,2),(4,2)],
         [(0,3),(1,3),(2,3),(3,3),(4,3)],
         [(0,4),(1,4),(2,4),(3,4),(4,4)],
-    # DIAGONAL PATTERNS (5) 
+    # DIAGONAL PATTERNS (2) 
         [(0,0),(1,1),(2,2),(3,3),(4,4)],
         [(0,4),(1,3),(2,2),(3,1),(4,0)]
 ]
@@ -62,19 +49,40 @@ player2_wpatterns = [
         [(0,2),(1,2),(2,2),(3,2),(4,2)],
         [(0,3),(1,3),(2,3),(3,3),(4,3)],
         [(0,4),(1,4),(2,4),(3,4),(4,4)],
-    # DIAGONAL PATTERNS (5) 
+    # DIAGONAL PATTERNS (2) 
         [(0,0),(1,1),(2,2),(3,3),(4,4)],
         [(0,4),(1,3),(2,2),(3,1),(4,0)]
 ]
 
+player1_arena = []
+player2_arena = []
 overall_marked = []
+
 number_count=0
 count1=0
 count2=0
 
 # FUNCTIONS OF THE GAME
 
-# 1.BINGO => THE NUMBER MARKER
+# 1.ARENA_GENERATOR => ARENA generating function
+# GENERATES NEW BOXES/ARENA WITH NEW SUFFLED NUMBERS FOR EACH PLAYER FOR EACH NEW GAME PLAYED
+def arena_generator(player):
+
+    pool = list(range(1, 26))
+    random.shuffle(pool)
+
+    print(f"Arena generated for player {player}:\n")
+    for i in range(5):
+       print(pool[i*5:(i+1)*5])
+       if(player ==1):
+           player1_arena.append(pool[i*5:(i+1)*5])
+           return
+       if(player ==2):
+           player2_arena.append(pool[i*5:(i+1)*5])
+           return
+
+
+# 2.BINGO => THE NUMBER MARKER
 # ACCEPTS NUMBER, MARKS IT IN BOTH ARENAS AND RETURNS THE MARKING STATUS 
 def bingo (a):
     global number_count
@@ -198,12 +206,13 @@ def bingo1 (a):
 
 # THE WINNING CHECK FUNCTIONS
 # 1.CHECKWIN_1 => THE FUNCTION TO CHECK WHEATHER THE WINNING PATTERNS OF PLAYER WITH ARENA_1 ARE COMPLETED
-def checkWin_player1():
-    global count1
+# CURRENTLY ON STANDBY
+def checkWin_player(player_patterns,player_marked,player):
+    global count1, count2
     n=0
-    print('CheckWin1 starts\n')
+    print(f'CheckWin{player} starts\n')
 
-    for pattern in player1_wpatterns[:]:
+    for pattern in player_patterns[:]:
         n+=1
         # print('n:',n)
         completed = True
@@ -212,57 +221,29 @@ def checkWin_player1():
         for row,col in pattern:
             # print(row,col)
             
-            if player1_marked[row][col] == False:
+            if player_marked[row][col] == False:
                 completed = False
                 # print((row,col),': not yet marked by user pattern not completed')
                 break 
         # print('completed status:',completed)    
         if completed == True:
             # print('pattern completed and removed:',pattern)
-            player1_wpatterns.remove(pattern)
-            count1+=1
+            player_patterns.remove(pattern)
+            if(player==1):count1+=1
+            if(player==2):count2+=1
             
-    print('CheckWin1 Ends...\n') 
-    if count1 >= 5:
-            return True
-    return False
-
-
-# 2.CHECKWIN_2 => THE FUNCTION TO CHECK WHEATHER THE WINNING PATTERNS OF PLAYER WITH ARENA_2 ARE COMPLETED
-def checkWin_player2():
-    global count2
-    n=0
-    print('CheckWin2 starts')
-
-    # ITERATION DONE ON THE COPY OF THE LIST PREVENTING INDEX CONFUSION DURING LIST ALTERATION
-    for pattern in player2_wpatterns[:]:
-        n+=1
-        # print('n:',n)
-        completed = True
-        # print('assessing pattern:',pattern)
-
-        for row,col in pattern:
-            # print(row,col)
-            
-            if player2_marked[row][col] == False:
-                completed = False
-                # print((row,col),': not yet marked by user pattern not completed')
-                break 
-        # print('completed status:',completed)    
-        if completed == True:
-            # print('pattern completed and removed:',pattern)
-            player2_wpatterns.remove(pattern)
-            count2+=1
-            
-    print('CheckWin2 Ends...\n') 
-    if count2 >= 5:
-        return True
+        print(f'CheckWin{player} Ends...\n') 
+        if (player == 1 and count1 >= 5):
+            return (True)
+        if (player == 2 and count2 >= 5):
+            return (True)
     return False
 
 
 
 # GAME => HEART OF THE SYSTEM
 # SETS THE GAME LOGIC AND DECIDE THE WINNER AND DRAW LOGIC
+# IN USE
 def Game():
     global Game_on
 
@@ -294,14 +275,14 @@ def Game():
             print('Selected number is:',a)
 
             # mark the number on both sides and take the marking status
-            marker = bingo(a)
+            marker = bingo1(a)
 
             # check for win conditions on both the players and record the statuses
             if(marker == True):
-                player1_win_status = checkWin_player1()
-                player2_win_status = checkWin_player2()
+                player1_win_status = checkWin_player(player1_wpatterns,player1_marked,1)
+                player2_win_status = checkWin_player(player2_wpatterns,player2_marked,2)
                 
-                if(player1_win_status == True and player2_win_status == True):
+                if(player1_win_status== True and player2_win_status== True):
                     print('Both players have Achived a BINGO')
                     print('Game ends in draw ')
                     Game_on = False
@@ -310,7 +291,7 @@ def Game():
                     print('User2 won the game. BINGO!!')
                     Game_on = False
 
-                elif(player1_win_status == True):
+                elif(player1_win_status== True):
                     print('User1 won the game. BINGO!!')
                     Game_on = False
 
@@ -320,32 +301,4 @@ def Game():
 
 
 
-
 Game()
-
-
-
-# bingo(7)
-# bingo(8)
-# bingo(11)
-# bingo(12)
-# bingo(15)
-# bingo(1)
-# bingo(2)
-# bingo(3)
-# bingo(4)
-# bingo(5)
-# bingo(18)
-# bingo(17)
-# bingo(9)
-# bingo(10)
-# bingo(13)
-# bingo(25)
-# bingo(17)
-# bingo(14)
-# bingo(6)
-# checkWin_player1()
-# print('number count:',number_count)
-# print('pattern count:',count)
-# print(overall_marked)
-# print(player2_marked)
