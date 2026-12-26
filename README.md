@@ -1,4 +1,4 @@
-Classic Bingo
+# Classic Bingo
 
 A two-player, turn-based 5x5 Bingo game built in Python with both a standalone terminal version and a Pygame graphical interface.
 
@@ -23,13 +23,18 @@ Each player receives a uniquely shuffled 5x5 grid containing the integers 1 to 2
 ## Requirements
 - Python 3.x
 - `pygame-ce` (required only for `gui.py`; `terminal_game.py` uses only the Python standard library)
-     pip install pygame-ce
 
+```bash
+pip install pygame-ce
+```
 
 ## How to Run
 Run the Pygame GUI:
-     python gui.py
-
+```bash
+python gui.py
+```
 
 Run the standalone terminal version:
-     python terminal_game.py
+```bash
+python terminal_game.py
+```
